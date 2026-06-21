@@ -1,0 +1,96 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PdnRoot Condition="'$(PdnRoot)' == '' and Exists('$(ProgramFiles)\paint.net\PaintDotNet.Core.dll')">$(ProgramFiles)\paint.net</PdnRoot>
+    <PdnRoot Condition="'$(PdnRoot)' == '' and Exists('D:\ruanjian\paint.net.5.0.13.install.x64\PaintDotNet.Core.dll')">D:\ruanjian\paint.net.5.0.13.install.x64</PdnRoot>
+    <NormalizePluginAssemblyReferencesScript>$(MSBuildThisFileDirectory)Build\NormalizePluginAssemblyReferences.ps1</NormalizePluginAssemblyReferencesScript>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <RootNamespace>NormalZRebuildPlugin</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImportWindowsDesktopTargets>true</ImportWindowsDesktopTargets>
+    <UseWindowsForms>true</UseWindowsForms>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+    <Deterministic>false</Deterministic>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <Version>1.0.0</Version>
+    <InformationalVersion>1.0.0</InformationalVersion>
+    <AssemblyTitle>法线 Z 重建</AssemblyTitle>
+    <Description>适用于 Paint.NET 5.1.12 的法线 Z 重建插件</Description>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <NoWarn>1701;1702;CS7035;MSB3277</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="PaintDotNet.Base">
+      <HintPath>$(PdnRoot)\PaintDotNet.Base.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="PaintDotNet.ComponentModel">
+      <HintPath>$(PdnRoot)\PaintDotNet.ComponentModel.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="PaintDotNet.Core">
+      <HintPath>$(PdnRoot)\PaintDotNet.Core.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="PaintDotNet.Effects.Core">
+      <HintPath>$(PdnRoot)\PaintDotNet.Effects.Core.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="PaintDotNet.Fundamentals">
+      <HintPath>$(PdnRoot)\PaintDotNet.Fundamentals.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="PaintDotNet.Framework">
+      <HintPath>$(PdnRoot)\PaintDotNet.Framework.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="PaintDotNet.ObjectModel">
+      <HintPath>$(PdnRoot)\PaintDotNet.ObjectModel.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="PaintDotNet.Primitives">
+      <HintPath>$(PdnRoot)\PaintDotNet.Primitives.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="PaintDotNet.PropertySystem">
+      <HintPath>$(PdnRoot)\PaintDotNet.PropertySystem.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="PaintDotNet.Windows">
+      <HintPath>$(PdnRoot)\PaintDotNet.Windows.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="PaintDotNet.Windows.Core">
+      <HintPath>$(PdnRoot)\PaintDotNet.Windows.Core.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="PaintDotNet.Windows.Framework">
+      <HintPath>$(PdnRoot)\PaintDotNet.Windows.Framework.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="ValidatePaintDotNetReferences" BeforeTargets="ResolveReferences" Condition="'$(PdnRoot)' == '' or !Exists('$(PdnRoot)\PaintDotNet.Core.dll')">
+    <Error Text="Paint.NET references were not found. Build with -p:PdnRoot=&quot;C:\Path\To\Paint.NET&quot; and use Paint.NET 5.1.12." />
+  </Target>
+
+  <Target Name="NormalizePluginReferenceMetadata" AfterTargets="PostBuildEvent" Condition="Exists('$(PdnRoot)\Mono.Cecil.dll')">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(NormalizePluginAssemblyReferencesScript)&quot; -AssemblyPath &quot;$(TargetPath)&quot; -CecilPath &quot;$(PdnRoot)\Mono.Cecil.dll&quot;" />
+  </Target>
+
+  <Target Name="CopyInstaller" AfterTargets="NormalizePluginReferenceMetadata">
+    <ItemGroup>
+      <InstallerFiles Include="$(MSBuildThisFileDirectory)Install_NormalZRebuildPlugin.bat" />
+      <InstallerFiles Include="$(MSBuildThisFileDirectory)Install_NormalZRebuildPlugin.ps1" />
+    </ItemGroup>
+    <Copy SourceFiles="@(InstallerFiles)" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>
